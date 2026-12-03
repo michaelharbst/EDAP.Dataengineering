@@ -16,6 +16,6 @@ class Settings:
     @staticmethod
     def get_required(name: str) -> str:
         value = os.getenv(name)
-        if value is None:
+        if not value:
             raise ValueError(f"Environment variable '{name}' is required but not set.")
         return value
