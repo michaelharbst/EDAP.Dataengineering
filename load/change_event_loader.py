@@ -26,3 +26,29 @@ def insert_change_event(connection: pyodbc.Connection, work_item_id: int,
         raise RuntimeError("ChangeEvent insertion did not return an ID.")
 
     return int(row[0])
+
+def get_change_event_id(connection: pyodbc.Connection, work_item_id: int,
+                        jira_changelog_id: str, change_index: int) -> int | None:
+    cursor = connection.cursor()
+
+    sql = """
+        SELECT Id FROM ChangeEvents
+        WHERE WorkItemId = ? AND JiraChangelogId = ? AND ChangeIndex = ?
+    """
+
+    cursor.execute(sql, work_item_id, jira_changelog_id, change_index)
+    row = cursor.fetchone()
+
+    if row is None:
+        return None
+
+    return int(row[0])
+
+def get_or_create_change_event(connection: pyodbc.Connection, work_item_id: int,
+                               event: ChangeEventData) -> int:
+    event_id = get_change_event_id(connection, work_item_id, event.jira_changelog_id, event.change_index)
+
+    if event_id is not None:
+        return event_id
+
+    return insert_change_event(connection, work_item_id, event)
