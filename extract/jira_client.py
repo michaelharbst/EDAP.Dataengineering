@@ -36,7 +36,7 @@ class JiraClient:
             if page["isLast"]:
                 break
             if not values:
-                break
+                raise ValueError("Unexpected empty page during pagination.")
 
             start_at += len(values)
 
@@ -59,7 +59,7 @@ class JiraClient:
         return response.json()        
 
     def search_work_items(self, jql: str) -> list[dict[str, Any]]:
-        payload: dict[str, Any] = {"jql": jql, "maxResults": 20,
+        payload: dict[str, Any] = {"jql": jql, "maxResults": 50,
             "fields": ["summary", "project", "issuetype", "status", "resolution",
                     "priority", "created", "updated", "resolutiondate"]}
 
