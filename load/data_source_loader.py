@@ -43,3 +43,19 @@ def get_or_create_jira_data_source(connection: pyodbc.Connection, name: str, bas
 
     return insert_data_source(connection, name, base_url, False)
 
+def get_or_create_synthetic_data_source(
+        connection: pyodbc.Connection, name: str) -> int:
+
+    cursor = connection.cursor()
+    cursor.execute(
+        "SELECT Id FROM DataSources WHERE Name = ? AND IsSynthetic = 1",
+        name
+    )
+
+    row = cursor.fetchone()
+
+    if row is not None:
+        return int(row[0])
+
+    return insert_data_source(connection, name, None, True)
+

@@ -1,6 +1,6 @@
 from extract.jira_client import JiraClient
 from load.change_event_loader import get_or_create_change_event
-from load.data_source_loader import get_or_create_jira_data_source
+from load.data_source_loader import get_or_create_jira_data_source, get_or_create_synthetic_data_source
 from load.db_client import DatabaseClient
 from load.project_loader import upsert_project
 from load.work_item_loader import upsert_work_item
@@ -31,15 +31,25 @@ def _extract_change_events(jira_client: JiraClient, work_items: list[WorkItemDat
 
     return change_events
 
-def _load_data(db_client: DatabaseClient, base_url: str, projects: list[ProjectData], work_items: list[WorkItemData], change_events: list[ChangeEventData]) -> None:
-    
+def _load_data(db_client: DatabaseClient, base_url: str | None,
+               projects: list[ProjectData], work_items: list[WorkItemData],
+               change_events: list[ChangeEventData],
+               is_synthetic: bool = False, source_name: str = "Jira Cloud") -> None:
+
     connection = db_client.connect()
 
     try:
-        data_source_id = get_or_create_jira_data_source(connection, "Jira Cloud", base_url)
+        if is_synthetic:
+            data_source_id = get_or_create_synthetic_data_source(connection, source_name)
+        else:
+            if base_url is None:
+                raise ValueError("Jira data source requires a base URL.")
+
+            data_source_id = get_or_create_jira_data_source(connection, source_name, base_url)
+
         project_ids: dict[str, int] = {}
         work_item_ids: dict[str, int] = {}
-          
+
         for project in projects:
             project_id = upsert_project(connection, data_source_id, project)
             project_ids[project.jira_project_id] = project_id
@@ -48,7 +58,7 @@ def _load_data(db_client: DatabaseClient, base_url: str, projects: list[ProjectD
             project_id = project_ids[work_item.jira_project_id]
             work_item_id = upsert_work_item(connection, data_source_id, project_id, work_item)
             work_item_ids[work_item.jira_issue_id] = work_item_id
-       
+
         for event in change_events:
             work_item_id = work_item_ids[event.jira_issue_id]
             get_or_create_change_event(connection, work_item_id, event)
