@@ -1,9 +1,9 @@
 from extract.jira_client import JiraClient
-from load.change_event_loader import get_or_create_change_event
-from load.data_source_loader import get_or_create_jira_data_source, get_or_create_synthetic_data_source
-from load.db_client import DatabaseClient
-from load.project_loader import upsert_project
-from load.work_item_loader import upsert_work_item
+from database.change_event_loader import get_or_create_change_event
+from database.data_source_loader import get_or_create_jira_data_source, get_or_create_synthetic_data_source
+from database.db_client import DatabaseClient
+from database.project_loader import upsert_project
+from database.work_item_loader import upsert_work_item
 from models.change_event_data import ChangeEventData
 from models.project_data import ProjectData
 from models.work_item_data import WorkItemData

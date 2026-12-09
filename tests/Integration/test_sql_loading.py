@@ -6,11 +6,11 @@ from uuid import uuid4
 
 from config.settings import Settings
 from etl_pipeline import _load_data
-from load.db_client import DatabaseClient
-from load.data_source_loader import get_jira_data_source_id, get_or_create_jira_data_source
-from load.project_loader import upsert_project
-from load.work_item_loader import upsert_work_item
-from load.change_event_loader import get_or_create_change_event
+from database.db_client import DatabaseClient
+from database.data_source_loader import get_jira_data_source_id, get_or_create_jira_data_source
+from database.project_loader import upsert_project
+from database.work_item_loader import upsert_work_item
+from database.change_event_loader import get_or_create_change_event
 from models.project_data import ProjectData
 from models.work_item_data import WorkItemData
 from models.change_event_data import ChangeEventData

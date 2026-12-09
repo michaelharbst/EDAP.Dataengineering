@@ -1,7 +1,7 @@
 from config.settings import Settings
 from extract.jira_client import JiraClient
-from load.db_client import DatabaseClient
-from load.data_source_loader import get_jira_data_source_id
+from database.db_client import DatabaseClient
+from database.data_source_loader import get_jira_data_source_id
 from etl_pipeline import run_etl_pipeline
 
 
