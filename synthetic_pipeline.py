@@ -1,6 +1,6 @@
 from database.db_client import DatabaseClient
 from synthetic.generator import generate_project
-from etl_pipeline import _database_data
+from etl_pipeline import _load_data
 
 
 def run_synthetic_pipeline(db_client: DatabaseClient) -> None:
@@ -14,7 +14,7 @@ def run_synthetic_pipeline(db_client: DatabaseClient) -> None:
     for scenario in scenarios:
         project, work_items, events = generate_project(*scenario)
 
-        _database_data(
+        _load_data(
             db_client, None, [project], work_items, events,
             is_synthetic=True, source_name="Synthetic Demo"
         )

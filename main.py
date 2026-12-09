@@ -1,6 +1,6 @@
 from config.settings import Settings
 from extract.jira_client import JiraClient
-from load.db_client import DatabaseClient
+from database.db_client import DatabaseClient
 from etl_pipeline import run_etl_pipeline
 from synthetic_pipeline import run_synthetic_pipeline
 
