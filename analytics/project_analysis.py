@@ -1,7 +1,16 @@
 from collections import defaultdict
+from datetime import datetime
 
 from analytics.cycle_time import calculate_cycle_time, MeasurementType
 from analytics.percentiles import calculate_percentile
+from analytics.process_conformance import evaluate_conformance, is_reopened
+from analytics.status_history import reconstruct_status_intervals
+from analytics.time_in_status import aggregate_time_in_status, calculate_time_in_status
+from models.expected_workflow import ExpectedWorkflow
+from models.process_conformance_result import ProcessConformanceResult, WorkItemConformanceResult
+from models.process_conformance_result import ProcessConformanceResult
+from models.time_in_status import IndividualTimeInStatusResult, TimeInStatusResult
+from models.work_item_analysis import WorkItemAnalysis
 from models.work_item_data import WorkItemData
 from models.change_event_data import ChangeEventData
 from models.cycle_time_result import CycleTimePoint, CycleTimeResult
@@ -60,4 +69,150 @@ def analyze_project(
         p50=calculate_percentile(values, 50),
         p85=calculate_percentile(values, 85),
         points=points
+    )
+
+def reconstruct_project_history(
+        work_items: list[WorkItemData],
+        change_events: list[ChangeEventData],
+        final_status: str = "Done"
+) -> tuple[list[WorkItemAnalysis], int]:
+
+    events_by_issue: dict[str, list[ChangeEventData]] = defaultdict(list)
+
+    for event in change_events:
+        events_by_issue[event.jira_issue_id].append(event)
+
+    results: list[WorkItemAnalysis] = []
+    excluded_count = 0
+
+    for item in work_items:
+        try:
+            intervals = reconstruct_status_intervals(
+                item.created_at,
+                item.status_name,
+                events_by_issue[item.jira_issue_id]
+            )
+
+            results.append(WorkItemAnalysis(
+                key=item.jira_issue_key,
+                current_status=item.status_name,
+                intervals=intervals,
+                reopened=is_reopened(intervals, final_status)
+            ))
+
+        except ValueError:
+            excluded_count += 1
+
+    return results, excluded_count
+
+def analyze_project_time_in_status(
+        project_id: int,
+        work_items: list[WorkItemData],
+        change_events: list[ChangeEventData],
+        observation_at: datetime,
+        working_days_only: bool = False,
+        reopened_only: bool = False
+) -> TimeInStatusResult:
+
+    histories, excluded_count = reconstruct_project_history(
+        work_items, change_events
+    )
+
+    totals: list[dict[str, float]] = []
+
+    for history in histories:
+
+        if reopened_only and not history.reopened:
+            continue
+
+        try:
+            totals.append(calculate_time_in_status(
+                history.intervals,
+                observation_at,
+                working_days_only
+            ))
+        except ValueError:
+            excluded_count += 1
+
+    return TimeInStatusResult(
+        project_id=project_id,
+        working_days_only=working_days_only,
+        workitem_count=len(totals),
+        excluded_count=excluded_count,
+        statistics=aggregate_time_in_status(totals)
+    )
+
+def analyze_project_conformance(
+        project_id: int,
+        work_items: list[WorkItemData],
+        change_events: list[ChangeEventData],
+        workflow: ExpectedWorkflow
+) -> ProcessConformanceResult:
+
+    histories, excluded_count = reconstruct_project_history(
+        work_items,
+        change_events,
+        workflow.final_status
+    )
+
+    results: list[WorkItemConformanceResult] = []
+
+    for history in histories:
+
+        result = evaluate_conformance(
+            history.intervals,
+            workflow
+        )
+
+        results.append(WorkItemConformanceResult(
+            key=history.key,
+            observed_statuses=[
+                interval.status_name
+                for interval in history.intervals
+            ],
+            result=result,
+            reopened=history.reopened
+        ))
+
+    return ProcessConformanceResult(
+        project_id=project_id,
+        expected_statuses=workflow.statuses,
+        workitem_count=len(results),
+        excluded_count=excluded_count,
+        compliant_count=sum(r.result == "compliant" for r in results),
+        incomplete_count=sum(r.result == "incomplete" for r in results),
+        deviation_count=sum(r.result == "deviation" for r in results),
+        reopened_count=sum(r.reopened for r in results),
+        work_items=results
+    )
+
+def analyze_individual_time_in_status(
+        work_item: WorkItemData,
+        change_events: list[ChangeEventData],
+        observation_at: datetime,
+        working_days_only: bool = False
+) -> IndividualTimeInStatusResult:
+
+    events = [
+        event for event in change_events
+        if event.jira_issue_id == work_item.jira_issue_id
+    ]
+
+    intervals = reconstruct_status_intervals(
+        work_item.created_at,
+        work_item.status_name,
+        events
+    )
+
+    totals = calculate_time_in_status(
+        intervals,
+        observation_at,
+        working_days_only
+    )
+
+    return IndividualTimeInStatusResult(
+        key=work_item.jira_issue_key,
+        reopened=is_reopened(intervals),
+        intervals=intervals,
+        totals=totals
     )
