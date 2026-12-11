@@ -21,7 +21,10 @@ def test_nested_dataclass_serialization():
     assert output["projectId"] == 28
     assert output["workingDaysOnly"] is False
     assert output["workitemCount"] == 10
-    assert output["statistics"]["In Progress"]["workitemCount"] == 10
+    assert output["totalDuration"]["workitemCount"] == 10
+    assert output["totalDuration"]["mean"] == 4.0
+    assert output["totalDuration"]["p50"] == 3.5
+    assert output["totalDuration"]["p85"] == 6.0
 
 
 def test_datetime_serialization():

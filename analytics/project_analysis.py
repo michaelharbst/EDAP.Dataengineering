@@ -11,7 +11,6 @@ from analytics.time_in_status import aggregate_time_in_status, calculate_time_in
 from models.expected_workflow import ExpectedWorkflow
 from models.process_conformance_result import ProcessConformanceResult, WorkItemConformanceResult
 from models.status_statistics import StatusStatistics
-from models.status_statistics import StatusStatistics
 from models.time_in_status import IndividualTimeInStatusResult, TimeInStatusResult
 from models.work_item_analysis import WorkItemAnalysis
 from models.work_item_data import WorkItemData
