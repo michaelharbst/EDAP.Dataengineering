@@ -1,5 +1,7 @@
 from collections import defaultdict
 from datetime import datetime
+from statistics import mean
+from typing import Literal
 
 from analytics.cycle_time import calculate_cycle_time, MeasurementType
 from analytics.percentiles import calculate_percentile
@@ -8,13 +10,15 @@ from analytics.status_history import reconstruct_status_intervals
 from analytics.time_in_status import aggregate_time_in_status, calculate_time_in_status
 from models.expected_workflow import ExpectedWorkflow
 from models.process_conformance_result import ProcessConformanceResult, WorkItemConformanceResult
-from models.process_conformance_result import ProcessConformanceResult
+from models.status_statistics import StatusStatistics
+from models.status_statistics import StatusStatistics
 from models.time_in_status import IndividualTimeInStatusResult, TimeInStatusResult
 from models.work_item_analysis import WorkItemAnalysis
 from models.work_item_data import WorkItemData
 from models.change_event_data import ChangeEventData
 from models.cycle_time_result import CycleTimePoint, CycleTimeResult
 
+CompletionFilter = Literal["completed", "all", "open"]
 
 def analyze_project(
         project_id: int,
@@ -111,7 +115,8 @@ def analyze_project_time_in_status(
         change_events: list[ChangeEventData],
         observation_at: datetime,
         working_days_only: bool = False,
-        reopened_only: bool = False
+        reopened_only: bool = False,
+        completion_filter: CompletionFilter = "completed"
 ) -> TimeInStatusResult:
 
     histories, excluded_count = reconstruct_project_history(
@@ -121,6 +126,12 @@ def analyze_project_time_in_status(
     totals: list[dict[str, float]] = []
 
     for history in histories:
+
+        if completion_filter == "completed" and history.current_status != "Done":
+            continue
+
+        if completion_filter == "open" and history.current_status == "Done":
+            continue
 
         if reopened_only and not history.reopened:
             continue
@@ -134,12 +145,26 @@ def analyze_project_time_in_status(
         except ValueError:
             excluded_count += 1
 
+    total_durations: list[float] = [
+        sum(duration for status, duration in item.items() if status != "Done")
+        for item in totals
+    ]
+
+    total_duration = StatusStatistics(
+        status_name="Total duration",
+        workitem_count=len(total_durations),
+        mean=mean(total_durations) if total_durations else None,
+        p50=calculate_percentile(total_durations, 50),
+        p85=calculate_percentile(total_durations, 85)
+    )
+
     return TimeInStatusResult(
         project_id=project_id,
         working_days_only=working_days_only,
         workitem_count=len(totals),
         excluded_count=excluded_count,
-        statistics=aggregate_time_in_status(totals)
+        statistics=aggregate_time_in_status(totals),
+        total_duration=total_duration
     )
 
 def analyze_project_conformance(
@@ -212,6 +237,7 @@ def analyze_individual_time_in_status(
 
     return IndividualTimeInStatusResult(
         key=work_item.jira_issue_key,
+        summary=work_item.summary,
         reopened=is_reopened(intervals),
         intervals=intervals,
         totals=totals

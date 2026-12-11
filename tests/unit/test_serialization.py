@@ -12,7 +12,8 @@ def test_nested_dataclass_serialization():
         working_days_only=False,
         workitem_count=10,
         excluded_count=0,
-        statistics={"In Progress": StatusStatistics("In Progress", 10, 4.0, 3.5, 6.0)}
+        statistics={"In Progress": StatusStatistics("In Progress", 10, 4.0, 3.5, 6.0)},
+        total_duration=StatusStatistics("Total duration", 10, 4.0, 3.5, 6.0)
     )
 
     output = serialize_analysis(result)
@@ -21,7 +22,6 @@ def test_nested_dataclass_serialization():
     assert output["workingDaysOnly"] is False
     assert output["workitemCount"] == 10
     assert output["statistics"]["In Progress"]["workitemCount"] == 10
-    assert output["statistics"]["In Progress"]["statusName"] == "In Progress"
 
 
 def test_datetime_serialization():

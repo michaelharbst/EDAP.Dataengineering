@@ -27,6 +27,7 @@ def main() -> None:
     parser.add_argument("--work-item-key")
     parser.add_argument("--reopened-only", action="store_true")
     parser.add_argument("--expected-workflow", nargs="+")
+    parser.add_argument("--completion-filter", choices=["completed", "all", "open"], default="completed")
 
     args = parser.parse_args()
 
@@ -35,7 +36,7 @@ def main() -> None:
     if args.analysis == "time-in-status":
 
         status_result = run_time_in_status_analysis(
-            db_client, args.project_id, args.working_days_only, args.reopened_only
+            db_client, args.project_id, args.working_days_only, args.reopened_only, args.completion_filter
         )
 
         print(json.dumps(serialize_analysis(status_result)))

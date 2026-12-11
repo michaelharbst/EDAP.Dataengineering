@@ -3,7 +3,7 @@ from datetime import datetime, timezone
 from analytics.cycle_time import MeasurementType
 from analytics.project_analysis import (
     analyze_project, analyze_project_time_in_status,
-    analyze_individual_time_in_status, analyze_project_conformance
+    analyze_individual_time_in_status, analyze_project_conformance, CompletionFilter
 )
 from database.db_client import DatabaseClient
 from database.project_loader import read_work_items, read_change_events
@@ -40,14 +40,15 @@ def run_project_analysis(db_client: DatabaseClient, project_id: int,
 
 def run_time_in_status_analysis(db_client: DatabaseClient, project_id: int,
                                 working_days_only: bool = False,
-                                reopened_only: bool = False) -> TimeInStatusResult:
+                                reopened_only: bool = False,
+                                completion_filter: CompletionFilter = "completed") -> TimeInStatusResult:
 
     work_items, change_events = load_project_data(db_client, project_id)
 
     return analyze_project_time_in_status(
-        project_id, work_items, change_events, datetime.now(timezone.utc), working_days_only, reopened_only
+        project_id, work_items, change_events, datetime.now(timezone.utc),
+        working_days_only, reopened_only, completion_filter
     )
-
 
 def run_individual_time_in_status_analysis(db_client: DatabaseClient, project_id: int,
                                            work_item_key: str, working_days_only: bool = False

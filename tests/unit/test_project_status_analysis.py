@@ -22,7 +22,7 @@ def create_work_item(key: str, status: str) -> WorkItemData:
         jira_project_id="TEST",
         summary="Test work item",
         issue_type="Story",
-        status_id=None,
+        status_id=f"status-{status}",
         status_name=status,
         resolution_id=None,
         resolution_name=None,
@@ -74,7 +74,7 @@ def test_project_time_in_status(project_data):
     work_items, events = project_data
 
     result = analyze_project_time_in_status(
-        28, work_items, events, START + timedelta(days=10)
+        28, work_items, events, START + timedelta(days=10), completion_filter="all"
     )
 
     assert result.workitem_count == 3
@@ -149,9 +149,50 @@ def test_individual_time_in_status(project_data):
     assert result.key == "TEST-1"
     assert result.reopened is False
     assert len(result.intervals) == 4
+    assert result.summary == "Test work item"
 
     assert result.totals == {
         "To Do": 2.0,
         "In Progress": 4.0,
         "In Review": 1.0
     }
+
+@pytest.mark.parametrize("completion_filter, expected_count, expected_median", [
+    ("completed", 2, 5.0),
+    ("all", 3, 6.0),
+    ("open", 1, 7.0)
+])
+def test_completion_filter(project_data, completion_filter, expected_count, expected_median):
+    work_items, events = project_data
+
+    result = analyze_project_time_in_status(
+        28, work_items, events, START + timedelta(days=10),
+        completion_filter=completion_filter
+    )
+
+    assert result.workitem_count == expected_count
+    assert result.excluded_count == 0
+    assert result.statistics["In Progress"].p50 == expected_median
+
+def test_completion_filter_defaults_to_completed(project_data):
+    work_items, events = project_data
+
+    result = analyze_project_time_in_status(
+        28, work_items, events, START + timedelta(days=10)
+    )
+
+    assert result.workitem_count == 2
+    assert result.statistics["In Progress"].p50 == 5.0
+
+def test_total_process_duration_statistics(project_data):
+    work_items, events = project_data
+
+    result = analyze_project_time_in_status(
+        28, work_items, events, START + timedelta(days=10),
+        completion_filter="completed"
+    )
+
+    assert result.total_duration.workitem_count == 2
+    assert result.total_duration.mean == 8.5
+    assert result.total_duration.p50 == 8.5
+    assert result.total_duration.p85 == pytest.approx(9.55)
