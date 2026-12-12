@@ -75,6 +75,8 @@ def _load_data(db_client: DatabaseClient, base_url: str | None,
 def run_etl_pipeline(jira_client: JiraClient, db_client: DatabaseClient, jql: str) -> None:
 
     projects = _extract_projects(jira_client)
+    if not projects:
+        raise ValueError("No accessible Jira projects found. Check credentials and permissions.")
     print(f"Extracted {len(projects)} projects")
 
     work_items = _extract_work_items(jira_client, jql)
