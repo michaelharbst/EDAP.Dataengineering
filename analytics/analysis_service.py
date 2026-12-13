@@ -15,14 +15,16 @@ from models.work_item_data import WorkItemData
 from models.change_event_data import ChangeEventData
 
 
-def load_project_data(db_client: DatabaseClient, project_id: int
+def load_project_data(db_client: DatabaseClient, project_id: int,
+                      work_item_key: str | None = None
                       ) -> tuple[list[WorkItemData], list[ChangeEventData]]:
 
     connection = db_client.connect()
 
     try:
-        work_items = read_work_items(connection, project_id)
-        change_events = read_change_events(connection, project_id)
+        work_items = read_work_items(connection, project_id, work_item_key)
+        change_events = read_change_events(connection, project_id, work_item_key)
+
         return work_items, change_events
 
     finally:
@@ -50,11 +52,12 @@ def run_time_in_status_analysis(db_client: DatabaseClient, project_id: int,
         working_days_only, reopened_only, completion_filter
     )
 
+
 def run_individual_time_in_status_analysis(db_client: DatabaseClient, project_id: int,
                                            work_item_key: str, working_days_only: bool = False
                                            ) -> IndividualTimeInStatusResult:
 
-    work_items, change_events = load_project_data(db_client, project_id)
+    work_items, change_events = load_project_data(db_client, project_id, work_item_key)
 
     work_item = next((item for item in work_items if item.jira_issue_key == work_item_key), None)
 

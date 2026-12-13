@@ -65,7 +65,7 @@ def upsert_project(connection: pyodbc.Connection, data_source_id: int, project: 
         return project_id
 
 
-def read_work_items(connection: pyodbc.Connection, project_id: int) -> list[WorkItemData]:
+def read_work_items(connection: pyodbc.Connection, project_id: int, work_item_key: str | None = None) -> list[WorkItemData]:
     cursor = connection.cursor()
 
     sql = """
@@ -89,7 +89,11 @@ def read_work_items(connection: pyodbc.Connection, project_id: int) -> list[Work
         WHERE w.ProjectId = ?
     """
 
-    cursor.execute(sql, project_id)
+    if work_item_key is not None:
+        sql += " AND w.JiraIssueKey = ?"
+        cursor.execute(sql, project_id, work_item_key)
+    else:
+        cursor.execute(sql, project_id)
 
     return [
         WorkItemData(
@@ -115,7 +119,7 @@ def read_work_items(connection: pyodbc.Connection, project_id: int) -> list[Work
     ]
 
 
-def read_change_events(connection: pyodbc.Connection, project_id: int) -> list[ChangeEventData]:
+def read_change_events(connection: pyodbc.Connection, project_id: int, work_item_key: str | None = None) -> list[ChangeEventData]:
     cursor = connection.cursor()
 
     sql = """
@@ -133,10 +137,17 @@ def read_change_events(connection: pyodbc.Connection, project_id: int) -> list[C
         FROM ChangeEvents c
         JOIN WorkItems w ON w.Id = c.WorkItemId
         WHERE w.ProjectId = ?
-        ORDER BY c.ChangedAt, c.Id
     """
 
-    cursor.execute(sql, project_id)
+    if work_item_key is not None:
+        sql += " AND w.JiraIssueKey = ?"
+
+    sql += " ORDER BY c.ChangedAt, c.Id"
+
+    if work_item_key is not None:
+        cursor.execute(sql, project_id, work_item_key)
+    else:
+        cursor.execute(sql, project_id)
 
     return [
         ChangeEventData(

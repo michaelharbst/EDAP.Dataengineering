@@ -1,5 +1,8 @@
 import argparse
 import re
+import json
+import sys
+from contextlib import redirect_stdout
 
 from config.settings import Settings
 from extract.jira_client import JiraClient
@@ -18,13 +21,16 @@ def main() -> None:
         parser.error("Invalid Jira project key.")
 
     settings = Settings()
-    jira_client = JiraClient(settings)    
+    jira_client = JiraClient(settings)
     db_client = DatabaseClient(settings)
 
-    jira_client.get_current_user()  # Validate Jira credentials
     jql = f'project = "{project_key}"'
 
-    run_etl_pipeline(jira_client, db_client, jql)
+    with redirect_stdout(sys.stderr):
+        jira_client.get_current_user()
+        statistics = run_etl_pipeline(jira_client, db_client, jql, project_key)
+
+    print(json.dumps(statistics))
 
 
 if __name__ == "__main__":
