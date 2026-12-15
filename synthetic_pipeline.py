@@ -8,7 +8,10 @@ def run_synthetic_pipeline(db_client: DatabaseClient) -> None:
     scenarios = [
         ("HEALTHY", "Healthy Team", 1000, 1.0, 0.05, 0.02, 42),
         ("BOTTLENECK", "Bottleneck Team", 1000, 12.0, 0.25, 0.05, 43),
-        ("UNSTABLE", "Unstable Team", 1000, 3.0, 0.10, 0.25, 44)
+        ("UNSTABLE", "Unstable Team", 1000, 3.0, 0.10, 0.25, 44),
+        ("HEALTH", "Healthy Team - Demo", 100, 1.0, 0.05, 0.02, 42),
+        ("BOTTLE", "Bottleneck Team - Demo", 100, 12.0, 0.25, 0.05, 43),
+        ("UNSTAB", "Unstable Team - Demo", 100, 3.0, 0.10, 0.25, 44)
     ]
 
     for scenario in scenarios:
